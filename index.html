@@ -210,10 +210,10 @@ button:disabled{opacity:.4;cursor:default}
 <button id="pf">Fetch roster</button> <button class="g" id="ps">Fetch stats (combat &amp; total)</button> <button class="g" id="pc">Copy list</button><span class="mu" id="pcm"></span>
 <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="pall" style="width:auto"> Show all members, not only promotions due</label>
 <div id="pm"></div><div id="pi" class="mu"></div>
-<div class="tw"><table><thead><tr><th>Member</th><th>Now</th><th>Should be</th><th>Because</th><th class="n">Days</th><th class="n">EP</th><th class="n">Combat</th><th class="n">Total</th></tr></thead><tbody id="pb"></tbody></table></div>
+<div class="tw"><table><thead><tr><th>Member</th><th>Now</th><th>Should be</th><th>Because</th><th class="n">Days</th><th class="n">EP</th><th class="n">Combat</th><th class="n">Total</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
 </section>
 <section><h2>Join dates</h2>
-<p class="mu">Days in clan use the date WiseOldMan added the member, unless you override it here. Paste lines like <code>Name, 2024-03-15</code> (tab separated works too, and so does M/D/YYYY).</p>
+<p class="mu">Days in clan use the clan join date synced from RuneLite when WiseOldMan has it, otherwise the date WiseOldMan added the member. Override any of them here. Paste lines like <code>Name, 2024-03-15</code> (tab separated works too, and so does M/D/YYYY).</p>
 <textarea id="jdt" placeholder="Name, join date"></textarea>
 <button class="g" id="jds">Save join dates</button> <button class="d" id="jdc" style="padding:8px 14px;margin-top:10px">Clear all overrides</button>
 <div id="jdm"></div>
@@ -222,6 +222,24 @@ button:disabled{opacity:.4;cursor:default}
 <details><summary class="mu">Edit thresholds</summary>
 <div class="tw"><table><thead><tr><th>Rank</th><th class="n">Days / combat</th><th class="n">EP / total</th></tr></thead><tbody id="rrb"></tbody></table></div>
 <button class="g" id="rrd">Reset to defaults</button></details>
+</section>
+</div>
+
+<div class="view" id="v-mem" hidden>
+<section><h2>Member List</h2>
+<p class="mu">Compares each member's rank in WiseOldMan with the clan chat rank you import and the rank the app thinks they have earned. WiseOldMan's RuneLite plugin is what syncs in-game ranks and join dates into WiseOldMan.</p>
+<div class="row"><div><label>Search</label><input id="mq" placeholder="Member\u2026"></div>
+<div><label>Show</label><select id="mf"><option value="all">Everyone</option><option value="diff">Rank mismatches</option><option value="due">Promotions due</option><option value="nocc">Not in clan chat list</option><option value="nowom">Not in WiseOldMan</option></select></div></div>
+<button id="mr">Fetch roster</button> <button class="g" id="mc">Copy mismatches</button><span class="mu" id="mcm"></span>
+<div id="mm"></div><div id="mi" class="mu"></div>
+<div class="tw"><table><thead><tr><th>Member</th><th>WOM rank</th><th>CC rank</th><th>App says</th><th>Status</th><th class="n">Days</th><th class="n">EP</th><th></th></tr></thead><tbody id="mb"></tbody></table></div>
+<div class="pg" id="mpg"></div>
+</section>
+<section><h2>Clan chat ranks</h2>
+<p class="mu">Paste your in-game clan list as <code>Name, Rank</code> lines (two spreadsheet columns work too). Paste again any time to refresh it.</p>
+<textarea id="cct" placeholder="Name, Rank"></textarea>
+<button class="g" id="ccs">Save clan chat list</button> <button class="d" id="ccx" style="padding:8px 14px;margin-top:10px">Clear</button>
+<div id="ccm"></div>
 </section>
 </div>
 
@@ -408,6 +426,7 @@ var MODS=[
 {id:"ep",name:"EP Tracker",icon:"\uD83C\uDFC6",desc:"Event Points from WiseOldMan events, with leaderboard and history.",stat:function(){return totals().length+" members \u00B7 "+S.events.length+" events"}},
 {id:"idle",name:"Inactivity Watch",icon:"\uD83D\uDCA4",desc:"Spot members who have not progressed in a while.",stat:function(){return S.idleCache?idleList().length+" flagged":"Not fetched yet"}},
 {id:"promo",name:"Promotions",icon:"\u2B50",desc:"See who has earned a higher rank.",stat:function(){return S.idleCache?promoRows().filter(function(r){return r.due}).length+" due":"Not fetched yet"}},
+{id:"mem",name:"Member List",icon:"\uD83D\uDC65",desc:"Compare WiseOldMan, clan chat and earned ranks.",stat:function(){return S.idleCache?S.idleCache.rows.length+" members":"Not fetched yet"}},
 {id:"names",name:"Name Changes",icon:"\uD83C\uDFF7\uFE0F",desc:"Link renamed players so their history follows them.",stat:function(){return Object.keys(S.aliases).length+" linked"}},
 {id:"data",name:"Backup & Data",icon:"\uD83D\uDCBE",desc:"Back up or restore everything the app has saved.",stat:function(){return S.events.length+" events saved"}}];
 function show(id){
@@ -496,7 +515,7 @@ if(!g){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard firs
 m.innerHTML='<div class="mu">Fetching\u2026</div>';
 api("/groups/"+g).then(function(d){
 var ms=d.memberships||[];if(!ms.length)throw new Error("no members returned");
-S.idleCache={at:new Date().toISOString(),rows:ms.map(function(x){var p=x.player||{};return{u:p.displayName||p.username||"?",role:x.role||"member",lc:p.lastChangedAt||null,up:p.updatedAt||null,cr:x.createdAt||null}})};
+S.idleCache={at:new Date().toISOString(),rows:ms.map(function(x){var p=x.player||{};return{u:p.displayName||p.username||"?",role:x.role||"member",lc:p.lastChangedAt||null,up:p.updatedAt||null,cr:x.createdAt||null,cj:x.clientSyncJoinedAt||null}})};
 save();fillRoles();render()}).catch(function(e){fail(m,e)})};
 $("idc").onclick=function(){
 var l=idleList();if(!l.length){$("idcm").textContent=" Nothing to copy.";return}
@@ -651,24 +670,25 @@ function promoRows(t){
 var c=S.idleCache;if(!c)return[];
 var ep={};(t||totals()).forEach(function(x){ep[nk(x.u)]=x.ep});
 var now=Date.now(),sm=(S.stats&&S.stats.m)||{};
-function gap(r){return r.due?(r.ci<0?30:r.ci)-r.rec.i:0}
+function gap(r){return r.due?(r.eff<0?30:r.eff)-r.rec.i:0}
 return c.rows.map(function(r){
-var k=canon(r.u).k,jn=(S.joined&&(S.joined[k]||S.joined[nk(r.u)]))||r.cr,days=jn?Math.floor((now-new Date(jn))/864e5):null;
+var k=canon(r.u).k,jn=(S.joined&&(S.joined[k]||S.joined[nk(r.u)]))||r.cj||r.cr,days=jn?Math.floor((now-new Date(jn))/864e5):null;
 var e=ep[k]||0,st=sm[nk(r.u)]||sm[k]||null,cmb=combat(st),tot=st&&st.tot!=null?st.tot:null;
 var ci=rkIdx(r.role),rec=recommend(days,e,cmb,tot,!!st);
-var managed=(ci>=10||(ci<0&&nk(r.role)!=="owner"));
-return{u:r.u,role:r.role,ci:ci,days:days,ep:e,cmb:cmb,tot:tot,rec:rec,managed:managed,due:!!(managed&&rec&&(ci<0||rec.i<ci))}})
+var ak=(S.ack&&S.ack[k])||null,eff=ci;if(ak&&(eff<0||ak.r<eff))eff=ak.r;
+var managed=(eff>=10||(eff<0&&nk(r.role)!=="owner"));
+return{k:k,u:r.u,role:r.role,ci:ci,eff:eff,ak:ak,days:days,ep:e,cmb:cmb,tot:tot,rec:rec,managed:managed,due:!!(managed&&rec&&(eff<0||rec.i<eff))}})
 .sort(function(a,b){return(b.due-a.due)||(gap(b)-gap(a))||((b.days||0)-(a.days||0))})}
 function renderPromo(){
 var c=S.idleCache,tb=$("pb"),rows=promoRows(),due=rows.filter(function(r){return r.due});
 var nb=document.querySelector('#nav [data-v="promo"]');if(nb)nb.textContent="\u2B50 Promotions"+(due.length?" ("+due.length+")":"");
-if(!c){tb.innerHTML='<tr><td colspan="8" class="mu">Press Fetch roster to load your group.</td></tr>';$("pi").textContent="";return}
+if(!c){tb.innerHTML='<tr><td colspan="9" class="mu">Press Fetch roster to load your group.</td></tr>';$("pi").textContent="";return}
 var nod=rows.filter(function(r){return r.days===null}).length;
 $("pi").textContent=due.length+" promotion"+(due.length===1?"":"s")+" due of "+rows.length+" members. Roster fetched "+c.at.slice(0,10)+". Stats: "+(S.stats?S.stats.at.slice(0,10):"not fetched yet (combat and total ranks need them)")+"."+(nod?" "+nod+" members have no join date, so days are unknown. Fetch the roster again or add join dates.":"");
 var show=$("pall").checked?rows:due;
 tb.innerHTML=show.map(function(r){
 var now=r.ci>=0?RK[r.ci][1]:(r.role||"none"),sb=!r.managed?"\u2014":r.rec?RK[r.rec.i][1]:"\u2014",why=!r.managed?"Manual rank":r.rec?r.rec.why:"Needs stats";
-return'<tr class="'+(r.due?"top":"")+'"><td>'+esc(r.u)+'</td><td>'+esc(now)+'</td><td>'+(r.due?"\u2B50 ":"")+esc(sb)+'</td><td class="mu">'+esc(why)+'</td><td class="n">'+(r.days===null?"\u2014":r.days)+'</td><td class="n">'+r.ep+'</td><td class="n">'+(r.cmb===null?"\u2014":r.cmb)+'</td><td class="n">'+(r.tot===null?"\u2014":r.tot)+'</td></tr>'}).join("")||'<tr><td colspan="8" class="msg">Nobody is due for a promotion right now.</td></tr>'}
+return'<tr class="'+(r.due?"top":"")+'"><td>'+esc(r.u)+'</td><td>'+esc(now)+'</td><td>'+(r.due?"\u2B50 ":"")+esc(sb)+'</td><td class="mu">'+esc(why)+'</td><td class="n">'+(r.days===null?"\u2014":r.days)+'</td><td class="n">'+r.ep+'</td><td class="n">'+(r.cmb===null?"\u2014":r.cmb)+'</td><td class="n">'+(r.tot===null?"\u2014":r.tot)+'</td><td>'+actCell(r.k,r.due,r.ak,r.rec?r.rec.i:0)+'</td></tr>'}).join("")||'<tr><td colspan="9" class="msg">Nobody is due for a promotion right now.</td></tr>'}
 function buildRules(){
 $("rrb").innerHTML=RK.slice(10,24).map(function(k){var r=rule(k[0]),t=k[2]==="t";
 return'<tr><td>'+k[1]+' <span class="mu">('+(t?"days / EP":"combat / total")+')</span></td><td class="n"><input class="rr" data-k="'+k[0]+'" data-i="0" type="number" value="'+r[0]+'" style="width:90px"></td><td class="n"><input class="rr" data-k="'+k[0]+'" data-i="1" type="number" value="'+(r[1]==null?"":r[1])+'" style="width:90px"></td></tr>'}).join("")}
@@ -678,29 +698,27 @@ var a=$("rrb").querySelector('[data-k="'+k+'"][data-i="0"]').value,b=$("rrb").qu
 if(!S.rankRules)S.rankRules={};S.rankRules[k]=[a===""?DEFR[k][0]:+a,b===""?null:+b];save();render()});
 $("rrd").onclick=function(){S.rankRules=null;save();buildRules();render()};
 $("pall").addEventListener("change",renderPromo);
-$("pf").onclick=function(){
-var g=gidSave(),m=$("pm");if(!g){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard first.</div>';return}
+function fetchRoster(m){
+var g=gidSave();if(!g){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard first.</div>';return}
 m.innerHTML='<div class="mu">Fetching\u2026</div>';
 api("/groups/"+g).then(function(d){
 var ms=d.memberships||[];if(!ms.length)throw new Error("no members returned");
-S.idleCache={at:new Date().toISOString(),rows:ms.map(function(x){var p=x.player||{};return{u:p.displayName||p.username||"?",role:x.role||"member",lc:p.lastChangedAt||null,up:p.updatedAt||null,cr:x.createdAt||null}})};
-save();fillRoles();render();m.innerHTML='<div class="msg">Roster loaded ('+ms.length+' members).</div>'}).catch(function(e){fail(m,e)})};
-var SM=[["overall","tot"],["attack","att"],["strength","str"],["defence","def"],["hitpoints","hp"],["ranged","rng"],["prayer","pray"],["magic","mag"]];
-function wait(){return new Promise(function(r){setTimeout(r,3200)})}
+S.idleCache={at:new Date().toISOString(),rows:ms.map(function(x){var p=x.player||{};return{u:p.displayName||p.username||"?",role:x.role||"member",lc:p.lastChangedAt||null,up:p.updatedAt||null,cr:x.createdAt||null,cj:x.clientSyncJoinedAt||null}})};
+cleanAck();save();fillRoles();render();m.innerHTML='<div class="msg">Roster loaded ('+ms.length+' members).</div>'}).catch(function(e){fail(m,e)})}
+$("pf").onclick=function(){fetchRoster($("pm"))};
 $("ps").onclick=function(){
-var g=gidSave(),m=$("pm"),out={},n=0;
+var g=gidSave(),m=$("pm");
 if(!g){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard first.</div>';return}
-$("ps").disabled=true;
-function page(mi,off){
-return api("/groups/"+g+"/hiscores?metric="+SM[mi][0]+"&limit=50&offset="+off).then(function(a){
-n++;if(!Array.isArray(a))a=[];
-a.forEach(function(x){var p=x.player||{},nm=nk(p.displayName||p.username||""),lv=x.data&&x.data.level;if(!nm||lv==null)return;(out[nm]=out[nm]||{})[SM[mi][1]]=lv});
-m.innerHTML='<div class="mu">Loading stats: '+SM[mi][0]+' (request '+n+'). This takes about a minute because WiseOldMan limits requests.</div>';
-if(a.length>=50)return wait().then(function(){return page(mi,off+50)});
-if(mi<SM.length-1)return wait().then(function(){return page(mi+1,0)})})}
-page(0,0).then(function(){
-S.stats={at:new Date().toISOString(),m:out};save();render();$("ps").disabled=false;
-m.innerHTML='<div class="msg">Stats loaded for '+Object.keys(out).length+' members.</div>'}).catch(function(e){$("ps").disabled=false;fail(m,e)})};
+m.innerHTML='<div class="mu">Fetching stats\u2026</div>';
+api("/groups/"+g+"/bulk-hiscores").then(function(a){
+var out={};
+(a||[]).forEach(function(x){
+var p=x.player||{},nm=nk(p.displayName||p.username||""),sk=x.data&&x.data.data&&x.data.data.skills;
+if(!nm||!sk)return;
+function L(k){return sk[k]&&sk[k].level>0?sk[k].level:null}
+out[nm]={tot:L("overall"),att:L("attack"),str:L("strength"),def:L("defence"),hp:L("hitpoints"),rng:L("ranged"),pray:L("prayer"),mag:L("magic")}});
+S.stats={at:new Date().toISOString(),m:out};save();render();
+m.innerHTML='<div class="msg">Stats loaded for '+Object.keys(out).length+' members (from WiseOldMan\'s latest tracked snapshots).</div>'}).catch(function(e){fail(m,e)})};
 $("pc").onclick=function(){
 var d=promoRows().filter(function(r){return r.due});
 if(!d.length){$("pcm").textContent=" Nothing to copy.";return}
@@ -717,9 +735,78 @@ save();render();$("jdm").innerHTML='<div class="msg">Saved '+ok+' join date'+(ok
 $("jdc").onclick=function(){if($("jdc").getAttribute("data-c")!=="1"){$("jdc").setAttribute("data-c","1");$("jdc").textContent="Click again to confirm";return}
 S.joined={};save();render();$("jdc").removeAttribute("data-c");$("jdc").textContent="Clear all overrides";$("jdm").innerHTML='<div class="msg">Overrides cleared.</div>'};
 $("dpromo").addEventListener("click",function(e){if(e.target.getAttribute("data-qa")==="promo")show("promo")});
+var mp=0,MPS=15;
+function memRows(){
+var c=S.idleCache,cc=(S.cc&&S.cc.m)||{},hasCC=!!S.cc,pr={},map={};
+promoRows().forEach(function(r){pr[canon(r.u).k]=r});
+if(c)c.rows.forEach(function(r){var k=canon(r.u).k;map[k]={k:k,u:r.u,wom:r.role,cc:null,inWom:true,inCC:false}});
+Object.keys(cc).forEach(function(k0){var e=cc[k0],k=canon(e.u).k;if(!map[k])map[k]={k:k,u:e.u,wom:null,cc:null,inWom:false,inCC:false};map[k].cc=e.r;map[k].inCC=true});
+return Object.keys(map).map(function(k){
+var x=map[k],p=pr[k],cur=x.cc||x.wom||"",ci=rkIdx(cur),rec=p&&p.rec;
+var ak=(S.ack&&S.ack[k])||null,eff=ci;if(ak&&(eff<0||ak.r<eff))eff=ak.r;
+var managed=!!p&&(eff>=10||(eff<0&&nk(cur)!=="owner"));
+var due=!!(managed&&rec&&(eff<0||rec.i<eff)),flags=[],diff=false;
+if(ak&&eff===ak.r&&eff!==ci)flags.push("\u2714 Promoted to "+RK[ak.r][1]+", waiting for sync");
+if(hasCC&&x.inWom&&x.inCC&&nk(x.wom)!==nk(x.cc)){flags.push("WOM \u2260 CC");diff=true}
+if(hasCC&&x.inWom&&!x.inCC){flags.push("Not in CC list");diff=true}
+if(hasCC&&x.inCC&&!x.inWom){flags.push("Not in WiseOldMan");diff=true}
+if(due)flags.push("\u2B50 Promote to "+RK[rec.i][1]);
+return{k:k,ak:ak,rid:(rec?rec.i:0),u:x.u,wom:x.wom,cc:x.cc,inWom:x.inWom,inCC:x.inCC,diff:diff,due:due,flags:flags,
+app:!p?"\u2014":!managed?"Manual rank":rec?RK[rec.i][1]:"Needs stats",days:p?p.days:null,ep:p?p.ep:0}})
+.sort(function(a,b){return((b.diff||b.due)-(a.diff||a.due))||a.u.toLowerCase().localeCompare(b.u.toLowerCase())})}
+function rkName(t){if(!t)return"\u2014";var i=rkIdx(t);return i>=0?RK[i][1]:t}
+function renderMem(){
+var rows=memRows(),tb=$("mb");
+if(!S.idleCache&&!S.cc){tb.innerHTML='<tr><td colspan="8" class="mu">Press Fetch roster to load your group.</td></tr>';$("mi").textContent="";$("mpg").innerHTML="";return}
+var f=$("mf").value,q=$("mq").value.trim().toLowerCase();
+var sh=rows.filter(function(r){
+if(q&&r.u.toLowerCase().indexOf(q)<0)return false;
+return f==="all"||(f==="diff"&&r.diff)||(f==="due"&&r.due)||(f==="nocc"&&S.cc&&r.inWom&&!r.inCC)||(f==="nowom"&&r.inCC&&!r.inWom)});
+var pgs=Math.max(1,Math.ceil(sh.length/MPS));if(mp>=pgs)mp=pgs-1;if(mp<0)mp=0;
+$("mi").textContent=rows.length+" members. "+rows.filter(function(r){return r.diff}).length+" rank mismatches, "+rows.filter(function(r){return r.due}).length+" promotions due. Roster: "+(S.idleCache?S.idleCache.at.slice(0,10):"not fetched")+". Clan chat list: "+(S.cc?Object.keys(S.cc.m).length+" members, "+S.cc.at.slice(0,10):"not imported")+".";
+tb.innerHTML=sh.slice(mp*MPS,mp*MPS+MPS).map(function(r){
+return'<tr class="'+((r.diff||r.due)?"top":"")+'"><td>'+esc(r.u)+'</td><td>'+esc(rkName(r.wom))+'</td><td>'+esc(S.cc?rkName(r.cc):"\u2014")+'</td><td>'+esc(r.app)+'</td><td class="mu">'+esc(r.flags.join(" \u00B7 ")||"\u2713 OK")+'</td><td class="n">'+(r.days===null?"\u2014":r.days)+'</td><td class="n">'+r.ep+'</td><td>'+actCell(r.k,r.due,r.ak,r.rid)+'</td></tr>'}).join("")||'<tr><td colspan="8" class="msg">Nothing to show for this filter.</td></tr>';
+$("mpg").innerHTML=sh.length>MPS?'<button class="g" id="mprev"'+(mp===0?" disabled":"")+'>\u2039 Prev</button><span class="mu">Page '+(mp+1)+' of '+pgs+' \u00B7 '+sh.length+' members</span><button class="g" id="mnext"'+(mp>=pgs-1?" disabled":"")+'>Next \u203A</button>':""}
+$("mpg").addEventListener("click",function(e){if(e.target.id==="mprev"){mp--;renderMem()}else if(e.target.id==="mnext"){mp++;renderMem()}});
+$("mq").addEventListener("input",function(){mp=0;renderMem()});
+$("mf").addEventListener("change",function(){mp=0;renderMem()});
+$("mr").onclick=function(){fetchRoster($("mm"))};
+$("mc").onclick=function(){
+var d=memRows().filter(function(r){return r.diff||r.due});
+if(!d.length){$("mcm").textContent=" Nothing to copy.";return}
+copy("Rank check\n"+d.map(function(r){return r.u+": WOM "+rkName(r.wom)+" | CC "+(S.cc?rkName(r.cc):"\u2014")+" | App "+r.app+(r.flags.length?" ("+r.flags.join(", ")+")":"")}).join("\n"),$("mcm")," Copied.")};
+$("ccs").onclick=function(){
+var m={},ok=0,bad=0;
+$("cct").value.split(/\r?\n/).forEach(function(line){
+if(!line.trim())return;
+var pr=line.indexOf("\t")>-1?line.split("\t"):line.split(","),nm=pr[0].trim().replace(/^\[([^\]]*)\]\([^)]*\)$/,"$1"),rk=pr[pr.length-1].trim();
+if(!nm||pr.length<2||!rk){bad++;return}
+if(ok===0&&bad===0&&/^(name|rsn|player|member)$/i.test(nm)){bad++;return}
+m[nk(nm)]={u:nm,r:rk};ok++});
+if(!ok){$("ccm").innerHTML='<div class="msg err">No rows found. Each line needs a name and a rank.</div>';return}
+S.cc={at:new Date().toISOString(),m:m};cleanAck();save();render();$("cct").value="";
+$("ccm").innerHTML='<div class="msg">Saved '+ok+' members'+(bad?" ("+bad+" line"+(bad===1?"":"s")+" skipped)":"")+'.</div>'};
+$("ccx").onclick=function(){S.cc=null;save();render();$("ccm").innerHTML='<div class="msg">Clan chat list cleared.</div>'};
+function actCell(k,due,ak,rid){
+if(due)return'<button class="d" data-ack="'+esc(k)+':'+rid+'">Done</button>';
+if(ak)return'<button class="d" data-unack="'+esc(k)+'">Undo</button>';
+return""}
+function ackClick(e){
+var a=e.target.getAttribute("data-ack"),u=e.target.getAttribute("data-unack");
+if(a){var i=a.lastIndexOf(":"),k=a.slice(0,i),r=+a.slice(i+1);if(!S.ack)S.ack={};S.ack[k]={r:r,at:new Date().toISOString()};save();render()}
+else if(u){if(S.ack)delete S.ack[u];save();render()}}
+$("pb").addEventListener("click",ackClick);$("mb").addEventListener("click",ackClick);
+function cleanAck(){
+if(!S.ack)return;
+Object.keys(S.ack).forEach(function(k){
+var a=S.ack[k],cur=null;
+if(S.cc&&S.cc.m)Object.keys(S.cc.m).forEach(function(k0){if(canon(S.cc.m[k0].u).k===k)cur=S.cc.m[k0].r});
+if(cur===null&&S.idleCache)S.idleCache.rows.forEach(function(r){if(canon(r.u).k===k)cur=r.role});
+var ci=rkIdx(cur||"");
+if((ci>=0&&ci<=a.r)||Date.now()-new Date(a.at)>60*864e5)delete S.ack[k]})}
 buildRules();
 fillRoles();
-var _r=render;render=function(){_r();renderDash();renderIdle();renderPromo()};
+var _r=render;render=function(){_r();renderDash();renderIdle();renderPromo();renderMem()};
 show(location.hash.slice(1));
 render();
 boot();
