@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NS – Not Sober Clan Tracker</title>
+<meta name="claude:search" content="NS (Not Sober) is a clan tracker for Old School RuneScape. Import WiseOldMan event CSVs, apply Event Point rules, and see a clan leaderboard with running EP totals. Simple dark or light dashboard with import, leaderboard, event history and backup.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#dfead8;--bg2:#cddfc4;--card:#edf4e8;--card2:#dfe9d8;--tx:#14241a;--mu:#4d6652;--ac:#1f7a2e;--ac2:#2e9a40;--bd:#7fa081;--ok:#1f6b2a;--bad:#a32018;--bar:rgba(31,122,46,.2);--bt:#f4fff2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b120d;--bg2:#122016;--card:#17211a;--card2:#1e2b21;--tx:#e6f0e3;--mu:#8fa793;--ac:#4cc15a;--ac2:#2f8f3c;--bd:#2f4a33;--ok:#8fe08f;--bad:#ff8a80;--bar:rgba(76,193,90,.22);--bt:#06130a}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(ellipse at top,var(--bg2),var(--bg) 60%) fixed}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;margin-bottom:18px}
+h1{margin:0;font:700 40px/1.1 Cinzel,Georgia,serif;letter-spacing:3px;color:var(--ac);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+h1 small{display:block;font-size:13px;letter-spacing:6px;color:var(--mu);font-weight:600;margin-top:4px;text-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:10px 6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.stat b{display:block;font:700 24px/1.2 Cinzel,Georgia,serif;color:var(--ac)}
+.stat span{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--mu)}
+section{background:var(--card);border:1px solid var(--bd);border-top:3px solid var(--ac2);border-radius:6px;padding:16px;margin-bottom:18px;box-shadow:0 4px 14px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.04)}
+h2{margin:0 0 12px;padding-bottom:6px;font:700 17px Cinzel,Georgia,serif;letter-spacing:1.5px;color:var(--ac);border-bottom:1px solid var(--bd)}
+label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:4px;background:var(--card2);color:var(--tx);font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac2);outline-offset:0}
+textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{background:linear-gradient(var(--ac),var(--ac2));color:var(--bt);border:1px solid var(--bd);border-radius:4px;padding:8px 16px;font:700 13px system-ui,sans-serif;letter-spacing:.5px;cursor:pointer;margin-top:10px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+button:hover{filter:brightness(1.1)}button:active{transform:translateY(1px);box-shadow:none}
+button.g{background:var(--card2);color:var(--tx)}
+button.d{background:transparent;color:var(--bad);padding:3px 10px;margin:0;box-shadow:none}
+.tw{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+tbody tr:nth-child(even){background:rgba(80,150,90,.09)}
+tbody tr:hover{background:rgba(76,193,90,.13)}
+tr.top td{font-weight:700}
+td.rk{width:48px;text-align:center;font-size:18px}
+td.n,th.n{text-align:right}
+td.ep{background:linear-gradient(90deg,var(--bar) var(--w,0%),transparent var(--w,0%));min-width:110px}
+.msg{color:var(--ok);font-size:13px;margin-top:8px}.err{color:var(--bad)}
+.mu{color:var(--mu);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:18px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding:8px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+nav button{margin:0;background:var(--card2);color:var(--tx);box-shadow:none}
+nav button.on{background:linear-gradient(var(--ac),var(--ac2));color:var(--bt)}
+.view[hidden]{display:none}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0}
+.mod{cursor:pointer;background:var(--card);border:1px solid var(--bd);border-top:3px solid var(--ac2);border-radius:6px;padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.mod:hover{transform:translateY(-2px);border-color:var(--ac)}
+.mod .ic{font-size:30px}.mod h3{margin:6px 0 4px;font:700 16px Cinzel,Georgia,serif;color:var(--ac);letter-spacing:1px}
+.mod p{margin:0 0 10px;color:var(--mu);font-size:13px}.mod .ms{font-weight:700;font-size:13px}
+.mod.add{border-style:dashed;opacity:.7;cursor:default}.mod.add:hover{transform:none;border-color:var(--bd)}
+.pg{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
+.pg button{margin:0}
+button:disabled{opacity:.4;cursor:default}
+.tag{text-align:center;margin-top:6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mu);opacity:.85}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin:18px 0}.dgrid section{margin:0}
+.tr{display:grid;grid-template-columns:150px 1fr 36px;gap:10px;align-items:center;padding:5px 0}
+.tr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr b{text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--card2);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.mini div{background:var(--card2);border-radius:6px;padding:8px 4px}
+.mini b{display:block;font:700 20px Cinzel,Georgia,serif;color:var(--ac)}
+.mini span{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--mu)}
+.ev1 b{font-size:17px}
+.qa{display:flex;gap:8px;flex-wrap:wrap}.qa button{margin:0}
+.banner{background:rgba(255,138,128,.12);border:1px solid var(--bad);border-radius:6px;padding:10px 14px;margin:16px 0 0;font-size:13px}
+.banner button{margin:0 0 0 8px;padding:4px 10px}
+.stat.warn b{color:var(--bad)}
+#gate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at top,var(--bg2),var(--bg) 70%)}
+#gate[hidden]{display:none}
+.cloud{text-align:right;font-size:12px;margin:-6px 0 12px}
+.cloud button{margin:0 0 0 8px;padding:2px 10px;font-size:11px}
+.lf{width:.85em;height:.85em;vertical-align:-.06em;fill:currentColor}
+@media (max-width:520px){h1{font-size:30px}.stat b{font-size:19px}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%234cc15a'%3E%3Cg transform='translate(50 70)'%3E%3Cpath transform='rotate(0) scale(1.1)' d='M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z'/%3E%3Cpath transform='rotate(38) scale(0.95)' d='M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z'/%3E%3Cpath transform='rotate(-38) scale(0.95)' d='M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z'/%3E%3Cpath transform='rotate(72) scale(0.7)' d='M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z'/%3E%3Cpath transform='rotate(-72) scale(0.7)' d='M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z'/%3E%3C/g%3E%3Crect x='48.5' y='70' width='3' height='12' rx='1.5'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="gate" hidden>
+<section style="width:min(420px,100%);margin:0">
+<h2 style="text-align:center"><svg class="lf"><use href="#leaf"/></svg> NS &middot; Sign in</h2>
+<label>Email</label><input id="gem" type="email" autocomplete="username">
+<label>Password</label><input id="gpw" type="password" autocomplete="current-password">
+<button id="gsi" style="width:100%">Sign in</button>
+<div id="gm"></div>
+<details id="gset" style="margin-top:12px"><summary class="mu">Connection settings</summary>
+<label>Supabase project URL</label><input id="gurl" placeholder="https://xxxx.supabase.co">
+<label>Supabase anon / publishable key</label><input id="gkey">
+</details>
+</section>
+</div>
+<main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="leaf" viewBox="0 0 100 100"><g transform="translate(50 70)"><path transform="rotate(0) scale(1.1)" d="M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z"/><path transform="rotate(38) scale(0.95)" d="M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z"/><path transform="rotate(-38) scale(0.95)" d="M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z"/><path transform="rotate(72) scale(0.7)" d="M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z"/><path transform="rotate(-72) scale(0.7)" d="M0 0C-7-10-7-28 0-44C7-28 7-10 0 0Z"/></g><rect x="48.5" y="70" width="3" height="12" rx="1.5"/></symbol></svg>
+<header><h1><svg class="lf"><use href="#leaf"/></svg> NS <svg class="lf"><use href="#leaf"/></svg><small>NOT SOBER · CLAN TOOLKIT</small></h1></header>
+<nav id="nav"></nav>
+<div id="cloud" class="cloud"></div>
+<div id="upl" class="banner" hidden>Found data saved in this browser from the older version. <button id="upb">Upload it to the cloud</button></div>
+
+<div class="view" id="v-dash">
+<div id="dwarn"></div>
+<div class="stats" id="st"></div>
+<div class="dgrid">
+<section><h2>Top members</h2><div id="dtop"></div></section>
+<section><h2>Latest event</h2><div id="dlast"></div></section>
+</div>
+<section><h2>Quick actions</h2><div class="qa" id="dqa"><button data-qa="imp">Import an event</button><button class="g" data-qa="idle">Check inactivity</button><button class="g" data-qa="names">Name changes</button><button class="g" data-qa="bk">Download backup</button></div></section>
+<div class="mods" id="mods"></div>
+<section><h2>Clan settings</h2><label>WiseOldMan Group ID</label><input id="gid" inputmode="numeric"><p class="mu">Shared by every module that talks to WiseOldMan.</p></section>
+</div>
+
+<div class="view" id="v-ep" hidden>
+
+<section>
+<h2>Leaderboard</h2>
+<input id="q" placeholder="Search member…">
+<div class="tw"><table><thead><tr><th>#</th><th>Member</th><th class="n">Events imported</th><th class="n">Total EP</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
+<div class="pg" id="lbp"></div>
+<button class="g" id="cplb">Copy leaderboard as CSV</button> <button class="g" id="cpdc">Copy for Discord</button><span class="mu" id="m2"></span>
+</section>
+
+<section>
+<h2>Add an event</h2>
+<div class="row"><div><label>Competition ID</label><input id="cid" inputmode="numeric"></div><div><label>Or search by title (optional)</label><input id="ct" placeholder="e.g. Skill of The Week"></div></div>
+<button id="lc" class="g">List group competitions</button> <button id="fc">Fetch competition</button>
+<div id="m0"></div><div class="tw" id="cl"></div>
+</section>
+
+<section>
+<h2>Import a CSV (backup method)</h2>
+<label>Upload CSV</label><input type="file" id="file" accept=".csv,text/csv">
+<label>…or paste CSV text</label><textarea id="paste" placeholder="Paste CSV here"></textarea>
+<button class="g" id="parse">Read CSV</button>
+<div id="map" hidden>
+<div class="row">
+<div><label>Username column</label><select id="cu"></select></div>
+<div><label>Gained column (optional)</label><select id="cg"></select></div>
+<div><label>Event type (sets EP rule)</label><select id="et"><option value="sotw">Skill of the Week – 1 EP per 100k XP</option><option value="botw">Boss of the Week – 1 EP per 30 kills</option><option value="custom">Custom</option></select></div>
+<div><label>Event name</label><input id="en" placeholder="e.g. Zulrah SOTW"></div>
+<div><label>Date</label><input id="ed" type="date"></div>
+<div><label>Flat EP per participant</label><input id="fp" type="number" value="0" min="0" step="any"></div>
+<div><label>Bonus EP …</label><input id="bp" type="number" value="1" min="0" step="any"></div>
+<div><label>… per this much gained</label><input id="ba" type="number" value="100000" min="1" step="any"></div>
+<div><label>Max EP per event</label><input id="mx" type="number" value="1" min="0" step="any"></div><div><label>&nbsp;</label><button class="g" id="spb" style="margin:0;width:100%">Save as preset</button></div>
+</div>
+<div class="tw" id="prev"></div>
+<button id="save">Save event &amp; add EP</button>
+</div>
+<div id="m1"></div>
+</section>
+
+<section>
+<h2>Event history</h2>
+<button class="d" id="undoev" style="padding:6px 12px;margin:0 0 8px" hidden></button>
+<div class="tw"><table><thead><tr><th>Date</th><th>Event</th><th class="n">Players</th><th class="n">EP given</th><th></th></tr></thead><tbody id="ev"></tbody></table></div>
+</section>
+
+<section id="basesec">
+<h2>Starting balance (from spreadsheet)</h2>
+<p class="mu">Copy two columns from your spreadsheet (member name, then total EP; a header row is fine) and paste them here. This sets everyone's EP. Events that ended on or before the cutoff date are treated as already counted, so they can't be imported twice.</p>
+<textarea id="sbt" placeholder="Name and EP columns, one member per line"></textarea>
+<div class="row"><div><label>Spreadsheet is current through (date)</label><input id="sbd" type="date"></div></div>
+<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="sbc" checked style="width:auto"> Clear existing events and adjustments first (recommended)</label>
+<button class="g" id="sbv">Preview</button> <button id="sba" hidden>Apply starting balance</button>
+<div id="sbm"></div><div class="tw" id="sbr"></div><div class="mu" id="sbs"></div>
+</section>
+
+<section id="adjsec">
+<h2>Adjust or remove EP</h2>
+<p class="mu">Use a negative number to remove EP. Adjustments are logged below and can be undone. Tip: press Adjust on a leaderboard row to fill in the name.</p>
+<div class="row"><div><label>Member</label><input id="jn" placeholder="Name"></div><div><label>EP change (+ / -)</label><input id="ja" type="number" step="any" placeholder="-1"></div><div><label>Note (optional)</label><input id="jt"></div></div>
+<button id="jap">Apply</button> <button class="g" id="jz">Set member to 0 EP</button> <button class="d" id="jr" style="padding:8px 14px;margin-top:10px">Remove member entirely</button>
+<div id="mj"></div>
+<div class="tw"><table><thead><tr><th>Date</th><th>Member</th><th class="n">Change</th><th>Note</th><th></th></tr></thead><tbody id="adl"></tbody></table></div>
+</section>
+</div>
+
+<div class="view" id="v-names" hidden>
+<section>
+<h2>Name changes</h2>
+<p class="mu">Link an old name to the new one and all past and future EP merge into the new name. Chains (A to B to C) work.</p>
+<div class="row"><div><label>Old name</label><input id="an0"></div><div><label>New name</label><input id="an1"></div></div>
+<button id="aadd">Link names</button> <button id="sn" class="g">Sync from WiseOldMan</button><div id="m4"></div><div id="m5"></div>
+<label>Look up a player on WiseOldMan</label>
+<div style="display:flex;gap:8px"><input id="ln" placeholder="Old or new name"><button class="g" id="lk" style="margin:0;white-space:nowrap">Look up</button></div>
+<div id="m6"></div><div class="tw" id="lr"></div>
+<div class="tw"><table><thead><tr><th>Old name</th><th>Now</th><th>Source</th><th class="n">EP merged</th><th></th></tr></thead><tbody id="al"></tbody></table></div>
+</section>
+
+</div>
+
+<div class="view" id="v-idle" hidden>
+<section><h2>Inactivity Watch</h2>
+<p class="mu">Pulls your group roster from WiseOldMan and flags members whose stats have not progressed recently. Uses the Group ID from the Dashboard.</p>
+<div class="row"><div><label>Flag members idle for at least (days)</label><input id="idd" type="number" min="1" value="14"></div><div><label>Role filter</label><select id="idr"><option value="">All roles</option></select></div></div>
+<button id="idf">Fetch roster</button> <button class="g" id="idc">Copy list</button><span class="mu" id="idcm"></span>
+<div id="idm"></div>
+<div class="tw"><table><thead><tr><th>Player</th><th>Role</th><th>Last progressed</th><th class="n">Days idle</th><th>Last checked</th></tr></thead><tbody id="idb"></tbody></table></div>
+<p class="mu">\u26A0 means WiseOldMan has not checked that player in 7+ days, so they may not actually be idle. Update them on wiseoldman.net and fetch again.</p>
+</section>
+</div>
+
+<div class="view" id="v-data" hidden>
+<section>
+<h2>Backup &amp; restore</h2>
+<p class="mu">Copy this text somewhere safe. To restore, paste it back and press Restore.</p>
+<textarea id="bk"></textarea>
+<button class="g" id="cpbk">Copy backup</button> <button class="g" id="rs">Restore from text</button> <button class="g" id="dlbk">Download backup file</button>
+<label>Restore from a backup file</label><input type="file" id="rsf" accept=".json,.txt,application/json">
+<div id="m3"></div>
+</section>
+<section><h2>Danger zone</h2>
+<p class="mu">Type RESET to enable these. Make a backup first. Your Group ID is kept either way.</p>
+<input id="rz" placeholder="Type RESET">
+<button class="d" id="rzep" style="padding:8px 14px;margin-top:10px">Reset all EP</button> <button class="d" id="rzall" style="padding:8px 14px;margin-top:10px">Reset EP and name links</button>
+<div id="mz"></div></section>
+</div>
+<footer class="tag"><svg class="lf"><use href="#leaf"/></svg> Designed by x420</footer>
+</main>
+<div id="toast" class="banner" hidden style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;max-width:92%;background:var(--card);margin:0"></div>
+<script>
+var KEY="ns_tracker_v1",S={events:[]},P=null,curCid=null,lp=0,LP=10;
+try{var r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)||S}catch(e){}
+if(!S.events)S.events=[];if(!S.aliases)S.aliases={};if(!S.aliasSrc)S.aliasSrc={};if(!S.adj)S.adj=[];
+function setAlias(o,n,src){S.aliases[nk(o)]=n;if(!S.aliasSrc)S.aliasSrc={};S.aliasSrc[nk(o)]=src}
+function normAliases(){var a={},sr={};Object.keys(S.aliases).forEach(function(k){a[nk(k)]=S.aliases[k];if(S.aliasSrc&&S.aliasSrc[k])sr[nk(k)]=S.aliasSrc[k]});S.aliases=a;S.aliasSrc=sr}
+normAliases();
+function nk(n){return String(n).toLowerCase().replace(/[_\-]+/g," ").replace(/\s+/g," ").trim()}
+function canon(n){var k=nk(n),u=n,s=0;while(S.aliases[k]&&s<25){u=S.aliases[k];k=nk(u);s++}return{k:k,u:u}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function save(){if(typeof pushSoon==="function")pushSoon()}
+function parseCSV(t){
+var rows=[],row=[],f="",q=false,i,c;
+for(i=0;i<t.length;i++){c=t[i];
+if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+else if(c=='"')q=true;
+else if(c==","){row.push(f);f=""}
+else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;row.push(f);f="";if(row.join("")!=="")rows.push(row);row=[]}
+else f+=c}
+if(f!==""||row.length){row.push(f);rows.push(row)}
+return rows}
+function load(text){curCid=null;pv=0;
+var rows=parseCSV(text.trim());
+if(rows.length<2){$("m1").innerHTML='<div class="msg err">Could not read any rows.</div>';return}
+P={h:rows[0].map(function(x){return x.trim()}),d:rows.slice(1)};
+var o=P.h.map(function(h,i){return'<option value="'+i+'">'+esc(h)+'</option>'}).join("");
+$("cu").innerHTML=o;$("cg").innerHTML='<option value="-1">(none – flat EP only)</option>'+o;
+var u=P.h.findIndex(function(h){return/user|player|name/i.test(h)});
+var g=P.h.findIndex(function(h){return/gain|diff|delta|xp|kc/i.test(h)});
+$("cu").value=u<0?0:u;$("cg").value=g<0?-1:g;
+if(!$("ed").value)$("ed").value=new Date().toISOString().slice(0,10);
+$("map").hidden=false;$("m1").innerHTML="";preview()}
+function calc(){
+var cu=+$("cu").value,cg=+$("cg").value,fp=+$("fp").value||0,bp=+$("bp").value||0,ba=+$("ba").value||1,mx=$("mx").value===""?Infinity:+$("mx").value;
+return P.d.map(function(r){
+var g=cg>=0?(parseFloat(String(r[cg]||"").replace(/[^0-9.\-]/g,""))||0):0;
+var ep=Math.min(mx,fp+(g>0?Math.floor(g/ba)*bp:0));
+return{u:(r[cu]||"").trim(),g:g,ep:ep}}).filter(function(x){return x.u})}
+var pv=0,PS=15;
+function preview(){
+if(!P)return;
+var c=calc(),n=c.length,pages=Math.max(1,Math.ceil(n/PS)),earn=c.filter(function(x){return x.ep>0}).length;
+if(pv>=pages)pv=pages-1;if(pv<0)pv=0;
+var kn={};totals().forEach(function(x){kn[nk(x.u)]=1});
+var hasK=Object.keys(kn).length>0,nw=hasK?c.filter(function(x){return x.ep>0&&!kn[canon(x.u).k]}):[];
+$("prev").innerHTML='<p class="mu"><b>'+earn+'</b> of '+n+' players earn EP. Saving adds EP for all of them, not only this page.</p>'+(nw.length?'<p class="msg err">\u26A0 '+nw.length+' player'+(nw.length===1?"":"s")+' earning EP '+(nw.length===1?"is":"are")+' new to the app: '+esc(nw.slice(0,12).map(function(x){return x.u}).join(", "))+(nw.length>12?"\u2026":"")+'. If any are renames, link them in Name Changes before saving.</p>':"")+
+'<table><thead><tr><th>#</th><th>Player</th><th class="n">Gained</th><th class="n">EP</th></tr></thead><tbody>'+
+c.slice(pv*PS,pv*PS+PS).map(function(x,i){return'<tr><td>'+(pv*PS+i+1)+'</td><td>'+esc(x.u)+(hasK&&x.ep>0&&!kn[canon(x.u).k]?' <span class="mu">(new)</span>':'')+'</td><td class="n">'+x.g.toLocaleString()+'</td><td class="n"><b>'+x.ep+'</b></td></tr>'}).join("")+
+'</tbody></table><div class="pg"><button class="g" id="pp"'+(pv===0?" disabled":"")+'>\u2039 Prev</button><span class="mu">Page '+(pv+1)+' of '+pages+'</span><button class="g" id="pn"'+(pv>=pages-1?" disabled":"")+'>Next \u203A</button></div>'}
+$("prev").addEventListener("click",function(e){if(e.target.id==="pp"){pv--;preview()}else if(e.target.id==="pn"){pv++;preview()}});
+["cu","cg","fp","bp","ba","mx"].forEach(function(i){$(i).addEventListener("input",preview)});
+var DEFP={sotw:[0,1,100000,1],botw:[0,1,30,1]};
+function getP(k){return(S.presets&&S.presets[k])||DEFP[k]}
+function applyP(k){var p=getP(k);if(!p)return;$("fp").value=p[0];$("bp").value=p[1];$("ba").value=p[2];$("mx").value=p[3]}
+function dsc(k){var p=getP(k);return p[1]+" EP per "+p[2].toLocaleString()+(k==="sotw"?" XP":" kills")+(p[0]?" + "+p[0]+" flat":"")+", max "+p[3]}
+function fillTypes(){var v=$("et").value||"sotw";$("et").innerHTML='<option value="sotw">Skill of the Week \u2013 '+dsc("sotw")+'</option><option value="botw">Boss of the Week \u2013 '+dsc("botw")+'</option><option value="custom">Custom</option>';$("et").value=v}
+$("et").addEventListener("change",function(){applyP($("et").value);preview()});
+$("spb").onclick=function(){
+var k=$("et").value,m=$("m1");
+if(k==="custom"){m.innerHTML='<div class="msg err">Pick Skill of the Week or Boss of the Week first, then Save as preset.</div>';return}
+var v=[+$("fp").value||0,+$("bp").value||0,+$("ba").value||1,$("mx").value===""?1:+$("mx").value];
+if(!S.presets)S.presets={};S.presets[k]=v;save();fillTypes();
+m.innerHTML='<div class="msg">Saved. '+(k==="sotw"?"Skill":"Boss")+' of the Week now uses: '+dsc(k)+'.</div>'};
+fillTypes();applyP("sotw");
+$("file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){load(String(rd.result))};rd.readAsText(f)});
+$("parse").onclick=function(){if($("paste").value.trim())load($("paste").value)};
+$("save").onclick=function(){
+var c=calc();if(!c.length)return;
+if(inBase($("ed").value)){$("m1").innerHTML='<div class="msg err">That date is on or before your starting-balance date, so it would double count. Change the date if it is a newer event.</div>';return}
+if(curCid&&S.events.some(function(e){return e.cid===curCid})){$("m1").innerHTML='<div class="msg err">That competition was already imported.</div>';return}
+S.events.push({id:Date.now(),cid:curCid,name:$("en").value.trim()||"Untitled event",date:$("ed").value,rows:c});curCid=null;
+save();P=null;$("map").hidden=true;$("paste").value="";$("file").value="";
+$("m1").innerHTML='<div class="msg">Saved '+c.length+' players.</div>';render()}
+function totals(){
+var m={};
+S.events.forEach(function(e){e.rows.forEach(function(r){var c=canon(r.u),k=c.k;
+if(!m[k])m[k]={u:c.u,ep:0,n:0};m[k].u=c.u;m[k].ep+=r.ep;m[k].n++})});
+(S.base&&S.base.rows||[]).forEach(function(r){var c=canon(r.u),k=c.k;if(!m[k])m[k]={u:c.u,ep:0,n:0};m[k].ep+=r.ep});
+(S.adj||[]).forEach(function(a){var c=canon(a.u),k=c.k;if(!m[k])m[k]={u:c.u,ep:0,n:0};m[k].ep+=a.d});
+return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.ep-a.ep||a.u.localeCompare(b.u)})}
+function render(){
+var t=totals(),q=$("q").value.toLowerCase();
+renderDashTop(t);
+var fl=t.map(function(x,i){return{x:x,i:i}}).filter(function(o){return!q||o.x.u.toLowerCase().indexOf(q)>-1});
+var lpg=Math.max(1,Math.ceil(fl.length/LP));if(lp>=lpg)lp=lpg-1;if(lp<0)lp=0;
+$("lbp").innerHTML=fl.length>LP?'<button class="g" id="lbprev"'+(lp===0?" disabled":"")+'>\u2039 Prev</button><span class="mu">Page '+(lp+1)+' of '+lpg+' \u00B7 '+fl.length+' members</span><button class="g" id="lbnext"'+(lp>=lpg-1?" disabled":"")+'>Next \u203A</button>':"";
+$("lb").innerHTML=fl.slice(lp*LP,lp*LP+LP)
+.map(function(o){var mx=t[0].ep||1,md=["\uD83E\uDD47","\uD83E\uDD48","\uD83E\uDD49"][o.i]||(o.i+1);return'<tr class="'+(o.i<3?"top":"")+'"><td class="rk">'+md+'</td><td>'+esc(o.x.u)+'</td><td class="n">'+(o.x.n||"\u2014")+'</td><td class="n ep" style="--w:'+Math.round(o.x.ep/mx*100)+'%"><b>'+o.x.ep+'</b></td><td><button class="d" data-adj="'+esc(o.x.u)+'">Adjust</button></td></tr>'}).join("")||'<tr><td colspan="5" class="mu">No data yet. Import an event above.</td></tr>';
+$("ev").innerHTML=S.events.slice().reverse().map(function(e){
+var sum=e.rows.reduce(function(a,r){return a+r.ep},0);
+return'<tr><td>'+esc(e.date||"")+'</td><td>'+esc(e.name)+'</td><td class="n">'+e.rows.length+'</td><td class="n">'+sum+'</td><td><button class="d" data-id="'+e.id+'">Delete</button></td></tr>'}).join("")||'<tr><td colspan="5" class="mu">No events yet.</td></tr>';
+var em={};t.forEach(function(x){em[nk(x.u)]=x.ep});
+$("al").innerHTML=Object.keys(S.aliases).sort().map(function(k){var c=canon(k);return'<tr><td>'+esc(k)+'</td><td>'+esc(c.u)+'</td><td>'+esc((S.aliasSrc||{})[k]||"manual")+'</td><td class="n">'+(em[c.k]||0)+'</td><td><button class="d" data-a="'+esc(k)+'">Remove</button></td></tr>'}).join("")||'<tr><td colspan="5" class="mu">No name changes linked.</td></tr>';
+$("adl").innerHTML=(S.adj||[]).slice().reverse().map(function(a){return'<tr><td>'+esc(a.date||"")+'</td><td>'+esc(a.u)+'</td><td class="n"><b>'+(a.d>0?"+":"")+a.d+'</b></td><td>'+esc(a.note||"")+'</td><td><button class="d" data-ad="'+a.id+'">Undo</button></td></tr>'}).join("")||'<tr><td colspan="5" class="mu">No adjustments yet.</td></tr>';
+var ue=S.events[S.events.length-1];$("undoev").hidden=!ue;$("undoev").removeAttribute("data-c");if(ue)$("undoev").textContent="Undo last import ("+ue.name+")";
+$("sbs").textContent=S.base?"Current starting balance: "+S.base.rows.length+" members, "+S.base.rows.reduce(function(a,r){return a+r.ep},0)+" EP, current through "+S.base.date+".":"No starting balance set.";
+$("bk").value=JSON.stringify(S)}
+$("q").addEventListener("input",function(){lp=0;render()});
+$("lbp").addEventListener("click",function(e){if(e.target.id==="lbprev"){lp--;render()}else if(e.target.id==="lbnext"){lp++;render()}});
+$("ev").addEventListener("click",function(e){var id=e.target.getAttribute("data-id");if(!id)return;
+if(e.target.getAttribute("data-c")!=="1"){e.target.textContent="Confirm?";e.target.setAttribute("data-c","1");return}
+S.events=S.events.filter(function(x){return String(x.id)!==id});save();render()});
+function copy(txt,el,ok){
+var done=function(){el.textContent=ok};
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,function(){el.textContent=" Select and copy manually."});
+else el.textContent=" Select and copy manually."}
+$("cplb").onclick=function(){copy("Rank,Member,Events,EP\n"+totals().map(function(x,i){return[i+1,'"'+x.u+'"',x.n,x.ep].join(",")}).join("\n"),$("m2")," Copied.")};
+$("cpbk").onclick=function(){S.lastBackup=new Date().toISOString();save();render();$("bk").select();copy($("bk").value,$("m3"),"Copied.")};
+$("rs").onclick=function(){
+try{var d=JSON.parse($("bk").value);if(!d||!Array.isArray(d.events))throw 0;S=d;if(!S.events)S.events=[];if(!S.aliases)S.aliases={};if(!S.aliasSrc)S.aliasSrc={};if(!S.adj)S.adj=[];normAliases();save();render();$("m3").innerHTML='<div class="msg">Restored.</div>'}
+catch(e){$("m3").innerHTML='<div class="msg err">That backup text is not valid.</div>'}};
+$("aadd").onclick=function(){
+var o=$("an0").value.trim(),n=$("an1").value.trim(),ok=$("m4");
+if(!o||!n){ok.innerHTML='<div class="msg err">Enter both names.</div>';return}
+if(canon(n).k===nk(o)||nk(o)===nk(n)){ok.innerHTML='<div class="msg err">That link would loop back on itself.</div>';return}
+setAlias(o,n,"manual");save();$("an0").value="";$("an1").value="";ok.innerHTML='<div class="msg">Linked.</div>';render()};
+$("al").addEventListener("click",function(e){var a=e.target.getAttribute("data-a");if(!a)return;delete S.aliases[a];if(S.aliasSrc)delete S.aliasSrc[a];save();render()});
+var SKILLS="overall attack defence strength hitpoints ranged prayer magic cooking woodcutting fletching fishing firemaking crafting smithing mining herblore agility thieving slayer farming runecrafting hunter construction".split(" ");
+function api(path){return fetch("https://api.wiseoldman.net/v2"+path,{headers:{"Content-Type":"application/json"}}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+" "+t.slice(0,140))});return r.json()})}
+function fail(el,e){var h=/429/.test(e.message)?" WiseOldMan is rate limiting you, so wait a minute and retry.":/Failed to fetch|NetworkError/i.test(e.message)?" The browser could not reach WiseOldMan (offline, blocked, or a browser restriction).":" Check the ID, or use the CSV import.";el.innerHTML='<div class="msg err">Request failed: '+esc(e.message)+'.'+h+'</div>'}
+function gidSave(){var g=$("gid").value.trim();if(g){S.groupId=g;save()}return g}
+$("gid").value=S.groupId||"";
+function fetchComp(id){
+var m=$("m0");m.innerHTML='<div class="mu">Fetching…</div>';
+api("/competitions/"+id).then(function(c){
+if(inBase(c.endsAt||c.startsAt)){m.innerHTML='<div class="msg err">That event ended on or before your starting-balance date ('+S.base.date+'), so it is already counted.</div>';return}
+var ps=c.participations||[];if(!ps.length)throw new Error("no participants");
+var csv="username,gained\n"+ps.map(function(x){var n=(x.player&&(x.player.displayName||x.player.username))||"";return'"'+n.replace(/"/g,'""')+'",'+((x.progress&&x.progress.gained)||0)}).join("\n");
+load(csv);curCid=c.id;
+$("en").value=c.title||"";$("ed").value=(c.endsAt||c.startsAt||"").slice(0,10);
+var pr=SKILLS.indexOf(c.metric)>-1?"sotw":"botw";
+$("et").value=pr;applyP(pr);preview();
+var live=c.endsAt&&new Date(c.endsAt)>new Date();
+m.innerHTML=live?'<div class="msg err">This competition has not ended, so the gains are partial.</div>':'<div class="msg">Loaded "'+esc(c.title)+'" ('+ps.length+' players). Review below and save.</div>';
+}).catch(function(e){fail(m,e)})}
+$("fc").onclick=function(){gidSave();var i=$("cid").value.trim();if(i)fetchComp(i)};
+$("lc").onclick=function(){
+var g=gidSave(),t=$("ct").value.trim(),m=$("m0");
+if(!g&&!t){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard, or type part of an event title.</div>';return}
+m.innerHTML='<div class="mu">Looking\u2026</div>';
+var path=t?"/competitions?limit=50&title="+encodeURIComponent(t):"/groups/"+g+"/competitions?limit=50";
+api(path).then(function(a){
+if(!Array.isArray(a))a=[];
+if(t&&g)a=a.filter(function(c){return !c.groupId||String(c.groupId)===String(g)});
+if(!a.length){$("cl").innerHTML="";m.innerHTML='<div class="msg err">WiseOldMan returned 0 competitions for <code>'+esc(path)+'</code>. Double-check the Group ID, or try the title box.</div>';return}
+a=a.sort(function(x,y){return new Date(y.endsAt)-new Date(x.endsAt)}).slice(0,15);
+$("cl").innerHTML='<table><thead><tr><th>Ends</th><th>Title</th><th>ID</th><th></th></tr></thead><tbody>'+a.map(function(c){
+var done=S.events.some(function(e){return e.cid===c.id});
+return'<tr><td>'+esc((c.endsAt||"").slice(0,10))+'</td><td>'+esc(c.title)+'</td><td>'+c.id+'</td><td>'+(inBase(c.endsAt)?'<span class="mu">in baseline</span>':done?'<span class="mu">imported</span>':'<button class="d" data-c="'+c.id+'">Load</button>')+'</td></tr>'}).join("")+'</tbody></table>';
+m.innerHTML='<div class="msg">Found '+a.length+' competition'+(a.length===1?"":"s")+'.</div>'}).catch(function(e){fail(m,e)})};
+$("cl").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(c){$("cid").value=c;fetchComp(c)}});
+$("sn").onclick=function(){
+var g=gidSave(),m=$("m5"),added=0;if(!g){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard first.</div>';return}
+function page(o){return api("/groups/"+g+"/name-changes?limit=50&offset="+o).then(function(a){
+a.forEach(function(n){if(n.status==="approved"&&n.oldName&&n.newName){var k=nk(n.oldName);
+if(k!==nk(n.newName)&&S.aliases[k]!==n.newName&&canon(n.newName).k!==k){setAlias(n.oldName,n.newName,"WiseOldMan");added++}}});
+if(a.length>=50&&o<500)return page(o+50)})}
+m.innerHTML='<div class="mu">Syncing…</div>';
+page(0).then(function(){save();render();m.innerHTML='<div class="msg">Added '+added+' name change link'+(added===1?"":"s")+'.</div>'}).catch(function(e){fail(m,e);if(/404/.test(e.message))m.innerHTML+='<div class="mu">That group endpoint may not exist. Use Look up instead.</div>'})};
+$("gid").addEventListener("input",gidSave);
+var MODS=[
+{id:"ep",name:"EP Tracker",icon:"\uD83C\uDFC6",desc:"Event Points from WiseOldMan events, with leaderboard and history.",stat:function(){return totals().length+" members \u00B7 "+S.events.length+" events"}},
+{id:"idle",name:"Inactivity Watch",icon:"\uD83D\uDCA4",desc:"Spot members who have not progressed in a while.",stat:function(){return S.idleCache?idleList().length+" flagged":"Not fetched yet"}},
+{id:"names",name:"Name Changes",icon:"\uD83C\uDFF7\uFE0F",desc:"Link renamed players so their history follows them.",stat:function(){return Object.keys(S.aliases).length+" linked"}},
+{id:"data",name:"Backup & Data",icon:"\uD83D\uDCBE",desc:"Back up or restore everything the app has saved.",stat:function(){return S.events.length+" events saved"}}];
+function show(id){
+var ids=["dash"].concat(MODS.map(function(m){return m.id}));
+if(ids.indexOf(id)<0)id="dash";
+ids.forEach(function(v){$("v-"+v).hidden=v!==id});
+Array.prototype.forEach.call($("nav").children,function(b){b.className=b.getAttribute("data-v")===id?"on":""});
+try{history.replaceState(null,"",id==="dash"?location.pathname:"#"+id)}catch(e){}
+window.scrollTo(0,0)}
+$("nav").innerHTML=[{id:"dash",name:"Dashboard",icon:"\uD83C\uDFE0"}].concat(MODS).map(function(m){return'<button data-v="'+m.id+'">'+m.icon+" "+m.name+'</button>'}).join("");
+$("nav").addEventListener("click",function(e){var v=e.target.getAttribute("data-v");if(v)show(v)});
+$("mods").addEventListener("click",function(e){var c=e.target.closest("[data-m]");if(c)show(c.getAttribute("data-m"))});
+function renderDash(){
+$("mods").innerHTML=MODS.map(function(m){return'<div class="mod" data-m="'+m.id+'"><div class="ic">'+m.icon+'</div><h3>'+m.name+'</h3><p>'+m.desc+'</p><div class="ms">'+m.stat()+'</div></div>'}).join("")+
+'<div class="mod add"><div class="ic">\u2795</div><h3>Your next module</h3><p>Days in clan, attendance, loot splits, bingo\u2026 whatever you want to track.</p></div>'}
+$("lk").onclick=function(){
+var n=$("ln").value.trim().toLowerCase(),m=$("m6");if(!n)return;
+m.innerHTML='<div class="mu">Looking\u2026</div>';
+api("/names?status=approved&limit=50&username="+encodeURIComponent(n)).then(function(a){
+a=(a||[]).filter(function(x){return nk(x.oldName)===nk(n)||nk(x.newName)===nk(n)});
+if(!a.length){$("lr").innerHTML="";m.innerHTML='<div class="msg err">No approved name changes found for that name.</div>';return}
+$("lr").innerHTML='<table><thead><tr><th>Old name</th><th>New name</th><th>Date</th><th></th></tr></thead><tbody>'+a.map(function(x){
+var linked=S.aliases[nk(x.oldName)]===x.newName;
+return'<tr><td>'+esc(x.oldName)+'</td><td>'+esc(x.newName)+'</td><td>'+esc((x.resolvedAt||x.createdAt||"").slice(0,10))+'</td><td>'+(linked?'<span class="mu">linked</span>':'<button class="d" data-lo="'+esc(x.oldName)+'" data-ln="'+esc(x.newName)+'">Link</button>')+'</td></tr>'}).join("")+'</tbody></table>';
+m.innerHTML=""}).catch(function(e){fail(m,e)})};
+$("lr").addEventListener("click",function(e){
+var o=e.target.getAttribute("data-lo"),n=e.target.getAttribute("data-ln");if(!o)return;
+if(canon(n).k===nk(o)){$("m6").innerHTML='<div class="msg err">That link would loop back on itself.</div>';return}
+setAlias(o,n,"WiseOldMan");save();render();e.target.outerHTML='<span class="mu">linked</span>'});
+function curEP(name){var k=canon(name).k,r=0;totals().forEach(function(x){if(nk(x.u)===k)r=x.ep});return r}
+function jmsg(t,bad){$("mj").innerHTML='<div class="msg'+(bad?" err":"")+'">'+t+'</div>'}
+$("lb").addEventListener("click",function(e){var n=e.target.getAttribute("data-adj");if(!n)return;
+$("jn").value=n;$("adjsec").scrollIntoView({behavior:"smooth"});$("ja").focus()});
+$("jap").onclick=function(){
+var n=$("jn").value.trim(),d=parseFloat($("ja").value);
+if(!n||!d){jmsg("Enter a member name and a non-zero EP change.",1);return}
+S.adj.push({id:Date.now(),u:n,d:d,note:$("jt").value.trim(),date:new Date().toISOString().slice(0,10)});
+save();render();jmsg(esc(n)+" now has "+curEP(n)+" EP.");$("ja").value="";$("jt").value=""};
+$("jz").onclick=function(){
+var n=$("jn").value.trim();if(!n){jmsg("Enter a member name.",1);return}
+var c=curEP(n);if(!c){jmsg(esc(n)+" already has 0 EP (or was not found).",1);return}
+S.adj.push({id:Date.now(),u:n,d:-c,note:"Set to 0",date:new Date().toISOString().slice(0,10)});
+save();render();jmsg(esc(n)+" set to 0 EP.")};
+$("jr").onclick=function(){
+var n=$("jn").value.trim();if(!n){jmsg("Enter a member name.",1);return}
+if($("jr").getAttribute("data-c")!=="1"){$("jr").textContent="Click again to confirm";$("jr").setAttribute("data-c","1");return}
+var k=canon(n).k;
+S.events.forEach(function(ev){ev.rows=ev.rows.filter(function(r){return canon(r.u).k!==k})});
+S.events=S.events.filter(function(ev){return ev.rows.length});
+S.adj=S.adj.filter(function(a){return canon(a.u).k!==k});if(S.base)S.base.rows=S.base.rows.filter(function(r){return canon(r.u).k!==k});
+$("jr").textContent="Remove member entirely";$("jr").removeAttribute("data-c");
+save();render();jmsg(esc(n)+" removed from all events and adjustments.")};
+$("adl").addEventListener("click",function(e){var id=e.target.getAttribute("data-ad");if(!id)return;
+S.adj=S.adj.filter(function(a){return String(a.id)!==id});save();render()});
+function dz(all){
+var m=$("mz");if($("rz").value.trim()!=="RESET"){m.innerHTML='<div class="msg err">Type RESET in the box first.</div>';return}
+var g=S.groupId;S.events=[];S.adj=[];S.base=null;if(all){S.aliases={};S.aliasSrc={}}
+if(g)S.groupId=g;save();$("rz").value="";render();m.innerHTML='<div class="msg">Done. '+(all?"EP and name links":"All EP")+' cleared.</div>'}
+$("rzep").onclick=function(){dz(false)};
+$("rzall").onclick=function(){dz(true)};
+function idleList(){
+var c=S.idleCache;if(!c)return[];
+var th=+$("idd").value||14,rf=$("idr").value,now=Date.now();
+return c.rows.map(function(r){return{u:r.u,role:r.role,lc:r.lc,up:r.up,d:r.lc?Math.floor((now-new Date(r.lc))/864e5):null}})
+.filter(function(r){return(!rf||r.role===rf)&&(r.d===null||r.d>=th)})
+.sort(function(a,b){return(b.d===null?1e9:b.d)-(a.d===null?1e9:a.d)})}
+function fillRoles(){
+var c=S.idleCache;if(!c)return;var cur=$("idr").value,rs=[];
+c.rows.forEach(function(r){if(rs.indexOf(r.role)<0)rs.push(r.role)});rs.sort();
+$("idr").innerHTML='<option value="">All roles</option>'+rs.map(function(r){return'<option>'+esc(r)+'</option>'}).join("");
+if(rs.indexOf(cur)>-1)$("idr").value=cur}
+function renderIdle(){
+var c=S.idleCache,tb=$("idb");
+if(!c){tb.innerHTML='<tr><td colspan="5" class="mu">Press Fetch roster to load your group.</td></tr>';return}
+var l=idleList(),now=Date.now();
+$("idm").innerHTML='<div class="mu">'+l.length+' of '+c.rows.length+' members flagged. Roster fetched '+esc(c.at.slice(0,16).replace("T"," "))+' UTC.</div>';
+tb.innerHTML=l.map(function(r){
+var stale=!r.up||(now-new Date(r.up))/864e5>7;
+return'<tr><td>'+esc(r.u)+'</td><td>'+esc(r.role)+'</td><td>'+(r.lc?esc(r.lc.slice(0,10)):"Never")+'</td><td class="n"><b>'+(r.d===null?"\u2014":r.d)+'</b></td><td>'+(r.up?esc(r.up.slice(0,10)):"Never")+(stale?" \u26A0":"")+'</td></tr>'}).join("")||'<tr><td colspan="5" class="msg">Nobody has been idle that long.</td></tr>'}
+$("idd").value=S.idleDays||14;
+$("idd").addEventListener("input",function(){S.idleDays=+$("idd").value||14;save();renderIdle();renderDash()});
+$("idr").addEventListener("change",function(){renderIdle();renderDash()});
+$("idf").onclick=function(){
+var g=gidSave(),m=$("idm");
+if(!g){m.innerHTML='<div class="msg err">Set your Group ID on the Dashboard first.</div>';return}
+m.innerHTML='<div class="mu">Fetching\u2026</div>';
+api("/groups/"+g).then(function(d){
+var ms=d.memberships||[];if(!ms.length)throw new Error("no members returned");
+S.idleCache={at:new Date().toISOString(),rows:ms.map(function(x){var p=x.player||{};return{u:p.displayName||p.username||"?",role:x.role||"member",lc:p.lastChangedAt||null,up:p.updatedAt||null}})};
+save();fillRoles();render()}).catch(function(e){fail(m,e)})};
+$("idc").onclick=function(){
+var l=idleList();if(!l.length){$("idcm").textContent=" Nothing to copy.";return}
+copy(l.map(function(r){return r.u+" ("+r.role+") - "+(r.d===null?"never progressed":r.d+" days")}).join("\n"),$("idcm")," Copied.")};
+function inBase(d){return !!(S.base&&S.base.date&&d&&String(d).slice(0,10)<=S.base.date)}
+var SB=null;
+function sbParse(t){
+var map={},order=[],skipped=0;
+t.split(/\r?\n/).forEach(function(line){
+if(!line.trim())return;
+var cells=line.indexOf("\t")>-1?line.split("\t"):(parseCSV(line)[0]||[]);
+cells=cells.map(function(x){return x.trim()}).filter(function(x){return x!==""});
+if(cells.length<2){skipped++;return}
+cells[0]=cells[0].replace(/^\[([^\]]*)\]\([^)]*\)$/,"$1");
+var ep=parseFloat(cells[cells.length-1].replace(/,/g,""));
+if(isNaN(ep)){skipped++;return}
+var k=nk(cells[0]);
+if(!map[k]){map[k]={u:cells[0],ep:0};order.push(k)}
+map[k].ep+=ep});
+return{rows:order.map(function(k){return map[k]}),skipped:skipped}}
+$("sbv").onclick=function(){
+var r=sbParse($("sbt").value),m=$("sbm");$("sba").hidden=true;$("sbr").innerHTML="";
+if(!r.rows.length){m.innerHTML='<div class="msg err">No rows found. Each line needs a name and an EP number.</div>';return}
+var d=$("sbd").value;if(!d){m.innerHTML='<div class="msg err">Pick the date your spreadsheet is current through.</div>';return}
+SB={date:d,rows:r.rows};
+var tot=r.rows.reduce(function(a,x){return a+x.ep},0);
+m.innerHTML='<div class="msg"><b>'+r.rows.length+'</b> members, <b>'+tot+'</b> total EP ('+r.skipped+' line'+(r.skipped===1?"":"s")+' skipped, such as headers). Check the numbers, then apply.</div>';
+$("sbr").innerHTML='<table><thead><tr><th>Member</th><th class="n">EP</th></tr></thead><tbody>'+r.rows.slice(0,10).map(function(x){return'<tr><td>'+esc(x.u)+'</td><td class="n">'+x.ep+'</td></tr>'}).join("")+'</tbody></table>'+(r.rows.length>10?'<p class="mu">\u2026and '+(r.rows.length-10)+' more.</p>':"");
+$("sba").hidden=false};
+$("sba").onclick=function(){
+if(!SB)return;
+if($("sbc").checked){S.events=[];S.adj=[]}
+S.base={date:SB.date,rows:SB.rows,at:new Date().toISOString()};
+save();render();$("sba").hidden=true;$("sbr").innerHTML="";$("sbt").value="";
+$("sbm").innerHTML='<div class="msg">Starting balance applied. Events ending on or before '+SB.date+' are now treated as counted.</div>';SB=null};
+function dlBackup(){
+S.lastBackup=new Date().toISOString();save();render();
+var bl=new Blob([JSON.stringify(S)],{type:"application/json"}),u=URL.createObjectURL(bl),a=document.createElement("a");
+a.href=u;a.download="ns-backup-"+S.lastBackup.slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(u)},2000);$("m3").innerHTML='<div class="msg">Backup file downloaded. Keep it in a cloud-synced folder (Google Drive, OneDrive, Dropbox) for off-computer safety.</div>'}
+$("dlbk").onclick=dlBackup;
+$("rsf").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){$("bk").value=String(rd.result);$("rs").click()};rd.readAsText(f);e.target.value=""});
+function renderDashTop(t){
+var tot=t.reduce(function(a,x){return a+x.ep},0),bd=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null,old=bd===null||bd>7;
+$("st").innerHTML=[[t.length,"Members"],[S.events.length,"Events"],[tot,"Total EP"],[bd===null?"Never":bd===0?"Today":bd+"d ago","Last backup",old]].map(function(x){return'<div class="stat'+(x[2]?" warn":"")+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join("");
+$("dwarn").innerHTML=old?'<div class="banner">\u26A0 Your data lives only in this browser. '+(bd===null?"You have never backed up.":"Your last backup was "+bd+" days ago.")+' <button id="dwb">Download backup</button></div>':"";
+var mx=t.length?(t[0].ep||1):1,md=["\uD83E\uDD47","\uD83E\uDD48","\uD83E\uDD49"];
+$("dtop").innerHTML=t.slice(0,5).map(function(x,i){return'<div class="tr"><span>'+(md[i]||(i+1)+".")+' '+esc(x.u)+'</span><div class="bar"><i style="width:'+Math.max(0,Math.round(x.ep/mx*100))+'%"></i></div><b>'+x.ep+'</b></div>'}).join("")||'<p class="mu">No data yet. Apply a starting balance or import an event.</p>';
+var ev=S.events.slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||b.id-a.id});
+if(!ev.length){$("dlast").innerHTML='<p class="mu">No events imported yet. Use Import an event below.</p>'+(S.base?'<div class="mu">Baseline through '+esc(S.base.date)+'</div>':"")}
+else{var e=ev[0],eg=e.rows.reduce(function(a,r){return a+r.ep},0),ea=e.rows.filter(function(r){return r.ep>0}).length;
+$("dlast").innerHTML='<div class="ev1"><b>'+esc(e.name)+'</b><div class="mu">'+esc(e.date||"")+'</div></div><div class="mini"><div><b>'+e.rows.length+'</b><span>players</span></div><div><b>'+ea+'</b><span>earned EP</span></div><div><b>'+eg+'</b><span>EP given</span></div></div>'+(ev.length>1?'<div class="mu" style="margin-top:10px">Earlier: '+ev.slice(1,4).map(function(x){return esc(x.name)}).join(" \u00B7 ")+'</div>':"")+(S.base?'<div class="mu">Baseline through '+esc(S.base.date)+'</div>':"")}}
+function dashAct(a){
+if(a==="imp"){show("ep");setTimeout(function(){$("cid").scrollIntoView({block:"center"});$("cid").focus()},60)}
+else if(a==="idle")show("idle");else if(a==="names")show("names");else if(a==="bk")dlBackup()}
+$("dqa").addEventListener("click",function(e){var a=e.target.getAttribute("data-qa");if(a)dashAct(a)});
+$("dwarn").addEventListener("click",function(e){if(e.target.id==="dwb")dlBackup()});
+$("undoev").onclick=function(){var b=$("undoev");
+if(b.getAttribute("data-c")!=="1"){b.setAttribute("data-c","1");b.textContent="Click again to confirm";return}
+S.events.pop();save();render()};
+$("cpdc").onclick=function(){var t=totals().slice(0,10),md=["\uD83E\uDD47","\uD83E\uDD48","\uD83E\uDD49"];
+copy("\uD83C\uDF3F **Not Sober \u2013 Event Points Top 10**\n"+t.map(function(x,i){return(md[i]||"`"+(i+1)+".`")+" "+x.u+" \u2014 **"+x.ep+"** EP"}).join("\n"),$("m2")," Copied for Discord.")};
+/* ===== Supabase cloud sync ===== */
+var CFG={url:"https://lbxekymcvvcfwwuvtkbt.supabase.co",key:"sb_publishable_-O8ZI80xfHUQtyBC7EzlbQ_Mcog0Aqw"}; /* optional: paste your project URL and anon key here to skip the settings box */
+var SESS=null,RV=0,RBY="",dirty=false,inflight=false,pollT=null,pushT=null,LOCAL0=null;
+function cfg(){var c={url:CFG.url,key:CFG.key};try{var x=JSON.parse(localStorage.getItem("ns_cfg")||"{}");if(!c.url)c.url=x.url||"";if(!c.key)c.key=x.key||""}catch(e){}c.url=(c.url||"").replace(/\/+$/,"");return c}
+function sbf(path,o){o=o||{};var c=cfg(),h={apikey:c.key,"Content-Type":"application/json"};
+if(SESS&&!o.noauth)h.Authorization="Bearer "+SESS.access_token;
+if(o.prefer)h.Prefer=o.prefer;
+return fetch(c.url+path,{method:o.method||"GET",headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){
+var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||("HTTP "+r.status));er.status=r.status;throw er}
+return j})})}
+function sessSave(j){SESS={access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(SESS&&SESS.email)||""};try{localStorage.setItem("ns_sess",JSON.stringify(SESS))}catch(e){}}
+function ensureAuth(){
+if(!SESS)return Promise.reject(new Error("Not signed in"));
+if(Date.now()<SESS.exp-60000)return Promise.resolve();
+return sbf("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:SESS.refresh_token},noauth:true}).then(sessSave).catch(function(e){
+if(e.status===400||e.status===401){SESS=null;try{localStorage.removeItem("ns_sess")}catch(x){}showGate("Your session expired. Please sign in again.",1)}throw e})}
+function sbApi(path,o){return ensureAuth().then(function(){return sbf(path,o)})}
+function esc2(t){return esc(t)}
+function gmsg(t,bad){$("gm").innerHTML=t?'<div class="msg'+(bad?" err":"")+'">'+esc(t)+'</div>':""}
+function showGate(m,bad){$("gate").hidden=false;gmsg(m||"",bad)}
+function hideGate(){$("gate").hidden=true}
+function toast(t){var el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(function(){el.hidden=true},12000)}
+function setSt(t,bad){$("cloud").innerHTML='<span class="'+(bad?"err":"mu")+'">\u2601 '+esc(t)+'</span>'+(SESS?'<button class="g" id="so">Sign out</button>':"")}
+function stOk(){setSt("Synced as "+(SESS?SESS.email:"")+(RBY&&SESS&&RBY!==SESS.email?" \u00B7 last edit by "+RBY:""))}
+function hasData(x){return !!(x&&((x.events&&x.events.length)||x.base||(x.adj&&x.adj.length)))}
+function normS(){if(!S||typeof S!=="object")S={};if(!S.events)S.events=[];if(!S.aliases)S.aliases={};if(!S.aliasSrc)S.aliasSrc={};if(!S.adj)S.adj=[];normAliases()}
+function syncInputs(){$("gid").value=S.groupId||"";$("idd").value=S.idleDays||14;fillTypes();fillRoles()}
+function cloudLoad(first){
+return sbApi("/rest/v1/ns_state?id=eq.1&select=data,version,updated_by").then(function(a){
+if(!a||!a.length)throw new Error("The ns_state table has no row. Run the setup SQL again.");
+var r=a[0],d=r.data||{},empty=!d.events&&!d.base;
+RV=r.version;RBY=r.updated_by||"";
+S=empty?{}:d;normS();syncInputs();render();hideGate();stOk();
+if(first&&empty&&hasData(LOCAL0))$("upl").hidden=false;
+clearInterval(pollT);pollT=setInterval(poll,30000)})}
+function pushSoon(){if(!SESS)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(pushNow,400);setSt("Saving\u2026")}
+function pushNow(){
+if(inflight||!dirty||!SESS)return;
+inflight=true;dirty=false;
+var me=SESS.email,snap=JSON.parse(JSON.stringify(S));
+sbApi("/rest/v1/ns_state?id=eq."+1+"&version=eq."+RV,{method:"PATCH",prefer:"return=representation",body:{data:snap,version:RV+1,updated_at:new Date().toISOString(),updated_by:me}}).then(function(a){
+inflight=false;
+if(a&&a.length){RV=a[0].version;RBY=me;if(dirty)pushNow();else stOk()}
+else{dirty=false;toast("Someone else saved at the same moment, so your last change was not kept. The latest data is loaded now. Please redo that change.");cloudLoad(false).catch(function(){})}
+}).catch(function(e){inflight=false;dirty=true;setSt("Not saved: "+e.message+". Retrying\u2026",1);setTimeout(pushNow,10000)})}
+function poll(){
+if(!SESS||dirty||inflight||document.hidden)return;
+sbApi("/rest/v1/ns_state?id=eq.1&select=version,updated_by").then(function(a){
+if(a&&a[0]&&a[0].version!==RV){var who=a[0].updated_by||"someone";cloudLoad(false).then(function(){toast("Updated by "+who+". Latest data loaded.")})}}).catch(function(){})}
+window.addEventListener("focus",poll);
+function signOut(){SESS=null;try{localStorage.removeItem("ns_sess")}catch(e){}clearInterval(pollT);showGate("Signed out.")}
+$("cloud").addEventListener("click",function(e){if(e.target.id==="so")signOut()});
+$("gsi").onclick=function(){
+var u=$("gurl").value.trim(),k=$("gkey").value.trim();
+if(u||k){try{localStorage.setItem("ns_cfg",JSON.stringify({url:u,key:k}))}catch(e){}}
+var c=cfg();if(!c.url||!c.key){gmsg("Open Connection settings and enter your Supabase URL and key.",1);$("gset").open=true;return}
+gmsg("Signing in\u2026");
+sbf("/auth/v1/token?grant_type=password",{method:"POST",body:{email:$("gem").value.trim(),password:$("gpw").value},noauth:true}).then(function(j){
+sessSave(j);$("gpw").value="";gmsg("Loading your data\u2026");return cloudLoad(true)}).catch(function(e){gmsg(e.message,1)})};
+$("gpw").addEventListener("keydown",function(e){if(e.key==="Enter")$("gsi").click()});
+$("upb").onclick=function(){S=JSON.parse(JSON.stringify(LOCAL0));normS();save();syncInputs();render();$("upl").hidden=true;toast("Your older data was uploaded to the cloud.")};
+function boot(){
+if(hasData(S))LOCAL0=JSON.parse(JSON.stringify(S));
+var c=cfg();$("gurl").value=c.url;$("gkey").value=c.key;$("gset").open=!(c.url&&c.key);
+try{SESS=JSON.parse(localStorage.getItem("ns_sess")||"null")}catch(e){SESS=null}
+if(SESS&&c.url&&c.key){showGate("Loading your data\u2026");cloudLoad(true).catch(function(e){if(SESS)showGate("Could not load your data: "+e.message,1)})}
+else showGate("")}
+fillRoles();
+var _r=render;render=function(){_r();renderDash();renderIdle()};
+show(location.hash.slice(1));
+render();
+boot();
+</script>
+</body>
+</html>
